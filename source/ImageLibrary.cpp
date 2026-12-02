@@ -26,9 +26,15 @@ ImageLibrary::ImageLibrary(Runtime* runtime, Neat const& desc)
    VERBOSE_IMAGES("Initializing...");
 
    // Extract mesh folder, if any                                       
+   // LOCAL (not upstream): ExtractDataAs() resets the output even when the
+   // descriptor has no path, so the default folder became "" and          
+   // GetFolder threw "Can't interface empty directory path"               
    Path repo = "assets/images";
-   if (not desc.ExtractTag<Tags::Name, Tags::Path>(repo))
-      desc.ExtractDataAs(repo);
+   Path custom;
+   if (not desc.ExtractTag<Tags::Name, Tags::Path>(custom))
+      desc.ExtractDataAs(custom);
+   if (custom)
+      repo = Move(custom);
 
    try {
       mFolder = GetRuntime()->GetFolder(repo);

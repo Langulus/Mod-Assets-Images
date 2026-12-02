@@ -21,3 +21,6 @@ struct Image;
    #define VERBOSE_IMAGES(...)      LANGULUS(NOOP)
    #define VERBOSE_IMAGES_TAB(...)  LANGULUS(NOOP)
 #endif
+
+// LOCAL (not upstream): reflect member-function verbs as abilities
+#include <Langulus/LocalMemberAbilities.hpp>

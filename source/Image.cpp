@@ -150,6 +150,26 @@ bool Image::FromFile(Neat const& desc) {
    if (not desc.ExtractTag<Tags::Name, Tags::Path>(filename))
       desc.ExtractDataAs(filename);
 
+   if (not filename) {
+      // LOCAL (not upstream): the tag/data extraction finds nothing on   
+      // wip although the file name is in the descriptor - scan buckets   
+      auto scan = [&](Many const& block) {
+         if (filename or not block.GetCount())
+            return;
+         if (block.template IsExact<Path>())
+            filename = block.template As<Path>();
+         else if (block.template IsExact<Text>())
+            filename = block.template As<Text>();
+      };
+      desc.ForEachData([&](Many const& bucket) {
+         if (bucket.IsDeep())
+            bucket.ForEach([&](Many const& inner) { scan(inner); });
+         else
+            scan(bucket);
+         return filename ? Loop::Break : Loop::Continue;
+      });
+   }
+
    if (filename) {
       // Load a filename if such was provided                           
       auto fileInterface = GetProducer()->GetFolder()->RelativeFile(filename);
