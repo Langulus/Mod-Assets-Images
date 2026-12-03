@@ -54,8 +54,8 @@ ImageLibrary::ImageLibrary(Runtime* runtime, Neat const& desc)
 
 /// First stage destruction                                                   
 void ImageLibrary::Teardown() {
-   mFolder.Reset();
    mImages.Teardown();
+   mFolder.Reset();
 }
 
 /// Create/Destroy image assets                                               

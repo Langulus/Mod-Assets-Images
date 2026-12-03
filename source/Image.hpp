@@ -29,6 +29,7 @@ private:
 public:
    Image(ImageLibrary const*, Neat const&);
 
+   void Teardown() override;
    void Refresh() override {}
    bool Generate(TMeta, size_t = 0) override;
    auto GetGPUHandle() const noexcept -> void* override;

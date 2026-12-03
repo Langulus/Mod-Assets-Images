@@ -36,9 +36,9 @@ SCENARIO("Loading non-existent file") {
          }
       #endif
 
-         REQUIRE(memoryState.Assert());
-         REQUIRE_FALSE(Allocator::CollectGarbage());
       }
+      REQUIRE(memoryState.Assert());
+      REQUIRE_FALSE(Allocator::CollectGarbage());
    }
 }
 
@@ -81,9 +81,9 @@ SCENARIO("Image creation") {
          }
       #endif
 
-         REQUIRE(memoryState.Assert());
-         REQUIRE_FALSE(Allocator::CollectGarbage());
       }
+      REQUIRE(memoryState.Assert());
+      REQUIRE_FALSE(Allocator::CollectGarbage());
    }
 }
 

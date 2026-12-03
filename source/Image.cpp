@@ -38,6 +38,13 @@ Image::Image(ImageLibrary const* producer, Neat const& desc)
    VERBOSE_IMAGES("Initialized");
 }
 
+/// First stage destruction
+void Image::Teardown() {
+   mDataListMap.Reset();
+   ProducedFrom<Things::ArtModule>::Teardown();
+   Things::Part::Teardown();
+}
+
 /// Compare image to another image/uniform color, etc.                        
 ///   @param verb the comparison verb                                         
 void Image::Compare(Verb& verb) const {
