@@ -177,14 +177,13 @@ bool Image::FromFile(Neat const& desc) {
       });
    }
 
-   if (filename) {
-      // Load a filename if such was provided                           
-      auto fileInterface = GetProducer()->GetFolder()->RelativeFile(filename);
-      if (fileInterface)
-         return ReadPNG(**fileInterface);
-   }
+   if (not filename)
+      return false;
 
-   return false;
+   auto image = GetLibrary()->Load(filename).Region(desc);
+   mView = image.view;
+   Commit<Tags::Color>(Abandon(image.pixels));
+   return true;
 }
 
 /// Get the image library                                                     

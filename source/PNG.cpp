@@ -6,6 +6,7 @@
 /// SPDX-License-Identifier: GPL-3.0-or-later                                 
 ///                                                                           
 #include "Image.hpp"
+#include "DecodedImage.hpp"
 #include <Langulus/CppAPI/IO.hpp>
 #include <Langulus/Time.hpp>
 #include <png.h>
@@ -59,7 +60,7 @@ struct PNGFileHelper {
 ///   @param file [in/out] the file to load from                              
 ///   @param destination [out] the texture to load to                         
 ///   @return true if image was loaded without any problems                   
-bool Image::ReadPNG(Things::File const& file) {
+bool DecodedImage::ReadPNG(Things::File const& file) {
    auto loadTime = SteadyClock::Now();
    auto stream = file.NewReader();
 
@@ -101,7 +102,6 @@ bool Image::ReadPNG(Things::File const& file) {
    }
 
    // Read file info                                                    
-   auto& view = GetView();
    png_read_info(fileReader.png_ptr, fileReader.info_ptr);
    view.mWidth = png_get_image_width(fileReader.png_ptr, fileReader.info_ptr);
    view.mHeight = png_get_image_height(fileReader.png_ptr, fileReader.info_ptr);
@@ -161,14 +161,10 @@ bool Image::ReadPNG(Things::File const& file) {
    row_pointers.reserve(view.mHeight);
 
    auto pitch = png_get_rowbytes(fileReader.png_ptr, fileReader.info_ptr);
-   Bytes rawData;
-   rawData.New(pitch * view.mHeight);
+   pixels.New(pitch * view.mHeight);
    for (uint32_t i = 0; i < view.mHeight; i++)
-      row_pointers.push_back(rawData.GetRawAs<uint8_t>() + i * pitch);
+      row_pointers.push_back(pixels.GetRawAs<uint8_t>() + i * pitch);
    png_read_image(fileReader.png_ptr, row_pointers.data());
-
-   // Save the contents                                                 
-   Commit<Tags::Color>(Abandon(rawData));
 
    Logger::Verbose(Logger::Green, "File ", file.GetFilePath(), 
       " loaded in ", SteadyClock::Now() - loadTime);

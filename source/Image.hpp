@@ -15,14 +15,13 @@
 struct Image final : Things::Image {
    using CTTI_Abstract  = No;
    using CTTI_Producer  = ImageLibrary;
-   using CTTI_Files     = Yes<"png">;
+   using CTTI_Files     = Yes<"png,dds">;
    using CTTI_Bases     = Things::Image;
    using CTTI_Ability   = Verbs::Compare;
 
 private:
    bool FromDescriptor(Neat const&);
    bool FromFile(Neat const&);
-   bool ReadPNG(Things::File const&);
    bool WritePNG(Things::File const&) const;
    bool CompareInner(Image const&) const;
 

@@ -7,7 +7,9 @@
 ///                                                                           
 #pragma once
 #include "Image.hpp"
+#include "DecodedImage.hpp"
 #include <Langulus/Factory.hpp>
+#include <map>
 
 
 ///                                                                           
@@ -20,9 +22,11 @@ struct ImageLibrary final : Things::ArtModule {
 private:
    // Image library                                                     
    TFactoryUnique<Image> mImages;
+   std::map<std::string, DecodedImage> mSources;
 
 public:
    ImageLibrary(Runtime*, Neat const&);
+   DecodedImage const& Load(Path const&);
 
    void Create(Verb&);
    void Teardown();

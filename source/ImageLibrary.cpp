@@ -24,6 +24,11 @@ ImageLibrary::ImageLibrary(Runtime* runtime, Neat const& desc)
    : Downcastable {this}
    , Module       {runtime} {
    VERBOSE_IMAGES("Initializing...");
+   // Keep the atlas images on the first hive page: the current THive
+   // doesn't release linked pages at teardown. 992 fits the selected RSS.
+   mImages.Reserve(992);
+   (void) MetaTagOf<Tags::Place>();
+   (void) MetaTagOf<Tags::Size>();
 
    // Extract mesh folder, if any                                       
    // LOCAL (not upstream): ExtractDataAs() resets the output even when the
@@ -55,7 +60,27 @@ ImageLibrary::ImageLibrary(Runtime* runtime, Neat const& desc)
 /// First stage destruction                                                   
 void ImageLibrary::Teardown() {
    mImages.Teardown();
+   mSources.clear();
    mFolder.Reset();
+}
+
+DecodedImage const& ImageLibrary::Load(Path const& path) {
+   LglsAssert(mFolder, "No image asset folder");
+   auto file = mFolder->RelativeFile(path);
+   LglsAssert(file and file->Exists(), "Image file not found: ", path);
+
+   // The VFS reuses the File (including its open handle). Atlas regions
+   // must reuse its decoded pixels rather than request a second reader.
+   const std::string key {Token(file->GetFilePath())};
+   if (auto found = mSources.find(key); found != mSources.end())
+      return found->second;
+
+   DecodedImage source;
+   if (path.GetExtension().Lowercase() == "dds")
+      source.ReadDDS(**file);
+   else
+      LglsAssert(source.ReadPNG(**file), "Could not load PNG: ", path);
+   return mSources.emplace(key, std::move(source)).first->second;
 }
 
 /// Create/Destroy image assets                                               
