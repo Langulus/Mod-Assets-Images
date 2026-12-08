@@ -6,7 +6,7 @@
 /// SPDX-License-Identifier: GPL-3.0-or-later                                 
 ///                                                                           
 #include "ImageLibrary.hpp"
-
+#include <Langulus/Math/Tags.hpp>
 #include <Langulus/Annies/Functional/Deepen.hpp>
 #include <Langulus/Annies/Functional/Compare.hpp>
 
@@ -24,9 +24,6 @@ ImageLibrary::ImageLibrary(Runtime* runtime, Neat const& desc)
    : Downcastable {this}
    , Module       {runtime} {
    VERBOSE_IMAGES("Initializing...");
-   // Keep the atlas images on the first hive page: the current THive
-   // doesn't release linked pages at teardown. 992 fits the selected RSS.
-   mImages.Reserve(992);
    (void) MetaTagOf<Tags::Place>();
    (void) MetaTagOf<Tags::Size>();
 

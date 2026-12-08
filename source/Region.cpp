@@ -1,4 +1,6 @@
 /// SPDX-License-Identifier: GPL-3.0-or-later
+#include <Langulus/Text.hpp>
+#include <Langulus/Math/Tags.hpp>
 #include "DecodedImage.hpp"
 #include <cmath>
 #include <cstring>
