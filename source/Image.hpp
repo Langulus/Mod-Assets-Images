@@ -6,36 +6,36 @@
 /// SPDX-License-Identifier: GPL-3.0-or-later                                 
 ///                                                                           
 #pragma once
-#include "Common.hpp"
+#include "Export.hpp"
 #include <Langulus/Verbs/Compare.hpp>
 
 
 ///                                                                           
-///   Image asset                                                             
-///                                                                           
-struct Image final : A::Image {
-   LANGULUS(ABSTRACT) false;
-   LANGULUS(PRODUCER) ImageLibrary;
-   LANGULUS(FILES) "png";
-   LANGULUS_BASES(A::Image);
-   LANGULUS_VERBS(Verbs::Compare);
+///   Image art                                                               
+struct Image final : Things::Image {
+   using CTTI_Abstract  = No;
+   using CTTI_Producer  = ImageLibrary;
+   using CTTI_Files     = Yes<"png,dds">;
+   using CTTI_Bases     = Things::Image;
+   using CTTI_Ability   = Verbs::Compare;
 
 private:
-   bool FromDescriptor(const Many&);
-   bool FromFile(const Many&);
-   bool ReadPNG(const A::File&);
-   bool WritePNG(const A::File&) const;
-   bool CompareInner(const Image&) const;
+   bool FromDescriptor(Neat const&);
+   bool FromFile(Neat const&);
+   bool WritePNG(Things::File const&) const;
+   bool CompareInner(Image const&) const;
 
 public:
-   Image(ImageLibrary*, const Many&);
+   Image(ImageLibrary const*, Neat const&);
 
-   void Refresh() {}
+   void Teardown() override;
+   void Refresh() override {}
+   bool Generate(TMeta, size_t = 0) override;
+   auto GetGPUHandle() const noexcept -> void* override;
+   auto GetLOD(LOD const&) const -> Ref<Things::Image> override;
+
    void Compare(Verb&) const;
-   bool Generate(TMeta, Offset = 0);
 
-   auto GetLOD(const LOD&) const -> Ref<A::Image>;
-   auto GetGPUHandle() const noexcept -> void*;
-   auto GetLibrary() const -> ImageLibrary*;
+   auto GetLibrary() const noexcept -> ImageLibrary*;
 };
 

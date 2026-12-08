@@ -6,8 +6,9 @@
 /// SPDX-License-Identifier: GPL-3.0-or-later                                 
 ///                                                                           
 #include "Image.hpp"
-#include <Langulus/IO.hpp>
-#include <Langulus/Flow/Time.hpp>
+#include "DecodedImage.hpp"
+#include <Langulus/CppAPI/IO.hpp>
+#include <Langulus/Time.hpp>
 #include <png.h>
 
 
@@ -38,8 +39,8 @@ struct PNGFileHelper {
       if (not io_ptr)
          return;
 
-      auto inputStream = static_cast<A::File::Reader*>(io_ptr);
-      Many outputBlock = Disown(MakeBlock(outBytes, byteCountToRead));
+      auto inputStream = static_cast<Things::File::Reader*>(io_ptr);
+      auto outputBlock = Bytes::FromBytes(outBytes, byteCountToRead);
       inputStream->Read(outputBlock);
    }
 
@@ -49,17 +50,17 @@ struct PNGFileHelper {
       if (not io_ptr)
          return;
 
-      auto outputStream = static_cast<A::File::Writer*>(io_ptr);
-      Many inputBlock = Disown(MakeBlock(inBytes, byteCountToWrite));
+      auto outputStream = static_cast<Things::File::Writer*>(io_ptr);
+      const auto inputBlock = Bytes::FromBytes(inBytes, byteCountToWrite);
       outputStream->Write(inputBlock);
    }
 };
 
 /// Load PNG from file                                                        
-///   @param file - [in/out] the file to load from                            
-///   @param destination - [out] the texture to load to                       
+///   @param file [in/out] the file to load from                              
+///   @param destination [out] the texture to load to                         
 ///   @return true if image was loaded without any problems                   
-bool Image::ReadPNG(const A::File& file) {
+bool DecodedImage::ReadPNG(Things::File const& file) {
    auto loadTime = SteadyClock::Now();
    auto stream = file.NewReader();
 
@@ -92,7 +93,7 @@ bool Image::ReadPNG(const A::File& file) {
       return false;
    }
 
-   png_set_read_fn(fileReader.png_ptr, stream, fileReader.Read);
+   png_set_read_fn(fileReader.png_ptr, *stream, fileReader.Read);
    png_set_sig_bytes(fileReader.png_ptr, 8);
    fileReader.info_ptr = png_create_info_struct(fileReader.png_ptr);
    if (not fileReader.info_ptr) {
@@ -101,7 +102,6 @@ bool Image::ReadPNG(const A::File& file) {
    }
 
    // Read file info                                                    
-   auto& view = GetView();
    png_read_info(fileReader.png_ptr, fileReader.info_ptr);
    view.mWidth = png_get_image_width(fileReader.png_ptr, fileReader.info_ptr);
    view.mHeight = png_get_image_height(fileReader.png_ptr, fileReader.info_ptr);
@@ -161,14 +161,10 @@ bool Image::ReadPNG(const A::File& file) {
    row_pointers.reserve(view.mHeight);
 
    auto pitch = png_get_rowbytes(fileReader.png_ptr, fileReader.info_ptr);
-   TMany<uint8_t> rawData;
-   rawData.New(pitch * view.mHeight);
+   pixels.New(pitch * view.mHeight);
    for (uint32_t i = 0; i < view.mHeight; i++)
-      row_pointers.push_back(rawData.GetRaw() + i * pitch);
+      row_pointers.push_back(pixels.GetRawAs<uint8_t>() + i * pitch);
    png_read_image(fileReader.png_ptr, row_pointers.data());
-
-   // Save the contents                                                 
-   Commit<Traits::Color>(Abandon(rawData));
 
    Logger::Verbose(Logger::Green, "File ", file.GetFilePath(), 
       " loaded in ", SteadyClock::Now() - loadTime);
@@ -176,16 +172,16 @@ bool Image::ReadPNG(const A::File& file) {
 }
 
 /// Save to PNG file                                                          
-///   @param file - [in/out] the file to write to                             
-///   @param source - the texture to save                                     
+///   @param file [in/out] the file to write to                               
+///   @param source the texture to save                                       
 ///   @return true if image was saved without any problems                    
-bool Image::WritePNG(const A::File& file) const {
-   auto rawData = GetData<Traits::Color>();
+bool Image::WritePNG(Things::File const& file) const {
+   auto rawData = GetData<Tags::Color>();
    if (not rawData or not *rawData)
       return false;
 
    //auto writeTime = SteadyClock::Now();
-   auto stream = const_cast<A::File&>(file).NewWriter(false);
+   auto stream = const_cast<Things::File&>(file).NewWriter(false);
    if (not stream) {
       Logger::Error("Cannot open file: ", file);
       return false;
@@ -208,19 +204,19 @@ bool Image::WritePNG(const A::File& file) const {
       return false;
    }
 
-   png_set_write_fn(fileWriter.png_ptr, stream, fileWriter.Write, nullptr);
+   png_set_write_fn(fileWriter.png_ptr, *stream, fileWriter.Write, nullptr);
 
    // Pick the correct color format                                     
    auto& view = GetView();
    int pngFormat;
-   if (view.mFormat->IsExact<Red8>())
+   if (view.mFormat.IsExact(MetaDataOf<Red8>()))
       pngFormat = PNG_COLOR_TYPE_GRAY;
-   else if (view.mFormat->IsExact<RGBA>())
+   else if (view.mFormat.IsExact(MetaDataOf<RGBA>()))
       pngFormat = PNG_COLOR_TYPE_RGBA;
-   else if (view.mFormat->IsExact<RGB>())
+   else if (view.mFormat.IsExact(MetaDataOf<RGB>()))
       pngFormat = PNG_COLOR_TYPE_RGB;
    else
-      LANGULUS_THROW(Write, "Unknown color type");
+      throw Exception("Unknown color type");
 
    png_set_IHDR(
       fileWriter.png_ptr, fileWriter.info_ptr,
@@ -235,11 +231,11 @@ bool Image::WritePNG(const A::File& file) const {
    png_write_info(fileWriter.png_ptr, fileWriter.info_ptr);
 
    // Write data                                                        
-   auto rawDataPtr = rawData->GetRaw<png_byte>();
-   const auto pitch = view.mWidth * view.mFormat->mSize;
+   auto rawDataPtr = rawData->GetRawAs<png_byte>();
+   const auto pitch = view.mWidth * view.mFormat.GetSize();
    TMany<png_byte*> rows;
    rows.Reserve(view.mHeight);
-   for (Offset i = 0; i < view.mHeight; i++)
+   for (size_t i = 0; i < view.mHeight; i++)
       rows << const_cast<png_byte*>(rawDataPtr + i * pitch);
 
    png_write_image(fileWriter.png_ptr, rows.GetRaw());

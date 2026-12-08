@@ -10,16 +10,16 @@
 
 
 /// Font descriptor-constructor                                               
-///   @param producer - the image producer                                    
-///   @param descriptor - instructions for configuring the image              
-Font::Font(ImageLibrary* producer, const Many& descriptor)
-   : Resolvable   {this}
+///   @param producer the image producer                                      
+///   @param descriptor instructions for configuring the image                
+Font::Font(ImageLibrary const* producer, Neat const& descriptor)
+   : Downcastable {this}
    , ProducedFrom {producer, descriptor} {}
 
 /// Generate a level of detail                                                
 ///   @param level-of-detail observation point                                
 ///   @return the generated LOD image                                         
-auto Font::GetLOD(const Math::LOD&) const -> Ref<A::Image> {
+auto Font::GetLOD(Math::LOD const&) const -> Ref<Things::Image> {
    TODO();
    return {};
 }

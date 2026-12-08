@@ -7,14 +7,14 @@
 ///                                                                           
 #include "Image.hpp"
 #include "ImageLibrary.hpp"
-#include <Langulus/IO.hpp>
+#include <Langulus/CppAPI/IO.hpp>
 
 
 /// Image construction                                                        
-///   @param producer - the image producer                                    
-///   @param desc - instructions for configuring the image                    
-Image::Image(ImageLibrary* producer, const Many& desc)
-   : Resolvable   {this}
+///   @param producer the image producer                                      
+///   @param desc instructions for configuring the image                      
+Image::Image(ImageLibrary const* producer, Neat const& desc)
+   : Downcastable {this}
    , ProducedFrom {producer, desc} {
    VERBOSE_IMAGES("Initializing...");
    
@@ -28,8 +28,7 @@ Image::Image(ImageLibrary* producer, const Many& desc)
       }
       else {
          // Configure a generator from descriptor                       
-         LANGULUS_ASSERT(FromDescriptor(desc),
-            Image, "Couldn't create image generator");
+         LglsAssert(FromDescriptor(desc), "Couldn't create image generator");
       }
    }
 
@@ -39,14 +38,21 @@ Image::Image(ImageLibrary* producer, const Many& desc)
    VERBOSE_IMAGES("Initialized");
 }
 
+/// First stage destruction
+void Image::Teardown() {
+   mDataListMap.Reset();
+   ProducedFrom<Things::ArtModule>::Teardown();
+   Things::Part::Teardown();
+}
+
 /// Compare image to another image/uniform color, etc.                        
-///   @param verb - the comparison verb                                       
+///   @param verb the comparison verb                                         
 void Image::Compare(Verb& verb) const {
-   if (verb.CastsTo<A::Color>()) {
+   if (verb.CastsTo<Math::Color>()) {
       // Compare against colors                                         
       if (verb.GetCount() == 1) {
          // Check if texture is filled with a uniform color             
-         const auto cast = verb.AsCast<RGBA>();
+         const auto cast = verb.As<RGBA>();
          const auto color = mView.mReverseFormat
             ? RGBA {cast[2], cast[1], cast[0], cast[3]}
             : cast;
@@ -58,60 +64,45 @@ void Image::Compare(Verb& verb) const {
 
          verb << (matches == mView.GetPixelCount()
             ? Compared::Equal
-            : Compared::Unequal);
+            : Compared::Unordered);
       }
    }
-   else if (verb.CastsTo<A::Image>()) {
-      // Compare against other images                                   
+   else if (verb.CastsTo<Things::Image>()) {
+      // Compare against interfaced images                              
       verb << (CompareInner(verb->As<Image>())
          ? Compared::Equal
-         : Compared::Unequal);
+         : Compared::Unordered);
    }
-   else if (verb.CastsTo<A::Text>()) {
-      // Compare against other images                                   
-      Verbs::Create rhsCreator {Construct::From<Image>(verb.GetArgument())};
+   else if (verb.CastsTo<Text>()) {
+      // Compare against uninterfaced images by loading a file          
+      Verbs::Create rhsCreator {Recipe::For<Image>(verb.GetRHS())};
       GetLibrary()->Create(rhsCreator);
       verb << (CompareInner(rhsCreator->As<Image>())
          ? Compared::Equal
-         : Compared::Unequal);
+         : Compared::Unordered);
    }
 }
 
 /// Inner pixel-by-pixel comparison                                           
 /// Accounts for inversed pixel formats                                       
-///   @param rhs - the image to compare against                               
+///   @param rhs the image to compare against                                 
 ///   @return true if both images match exactly                               
-bool Image::CompareInner(const Image& rhs) const {
-   if (rhs.GetView() == GetView()
-   and rhs.GetView().mReverseFormat == GetView().mReverseFormat) {
+bool Image::CompareInner(Image const& rhs) const {
+   if (rhs.GetView() == GetView()) {
       // We can batch-compare                                           
       return GetDataListMap() == rhs.GetDataListMap();
    }
-   else if (rhs.GetView() == GetView()
-   and rhs.GetView().mReverseFormat != GetView().mReverseFormat) {
+   else if (rhs.GetView().DimensionsMatch(GetView())) {
       // We have to compare pixel-by-pixel, because one of the pixel    
       // formats is flipped                                             
-      auto lit = begin();
-      auto rit = rhs.begin();
-      while (lit != end()) {
+      auto pixel_data1 = GetData<Tags::Color>();
+      auto pixel_data2 = rhs.GetData<Tags::Color>();
+      LglsAssert(pixel_data1 and pixel_data2, "No pixel data available");
+      auto lit = pixel_data1->GetHandle();
+      auto rit = pixel_data2->GetHandle();
+      const auto end = lit + pixel_data1->GetCount();
+      while (lit.GetRaw() != end.GetRaw()) {
          if (lit.As<RGBA>() != rit.As<RGBA>()) //TODO SIMD the crap out of this using shuffles
-            return false;
-
-         ++lit;
-         ++rit;
-      }
-
-      return true;
-   }
-   else if (rhs.GetView().mHeight == GetView().mHeight
-   and rhs.GetView().mWidth  == GetView().mWidth
-   and rhs.GetView().mDepth  == GetView().mDepth
-   and rhs.GetView().mFrames == GetView().mFrames) {
-      // We have to compare pixel-by-pixel, because formats differ      
-      auto lit = begin();
-      auto rit = rhs.begin();
-      while (lit != end()) {
-         if (lit.As<RGBA>() != rit.As<RGBA>())
             return false;
 
          ++lit;
@@ -125,19 +116,19 @@ bool Image::CompareInner(const Image& rhs) const {
 }
 
 /// Generate color data                                                       
-///   @param trait - the trait to generate                                    
-///   @param index - trait group to generate                                  
+///   @param tag the tag to generate                                          
+///   @param index tag group to generate                                      
 ///   @return true if data was generated                                      
-bool Image::Generate(TMeta trait, Offset index) {
-   if (trait->Is<Traits::Color>() and index == 0)
+bool Image::Generate(TMeta tag, size_t index) {
+   if (tag == MetaTagOf<Tags::Color>() and index == 0)
       return true;
    return false;
 }
 
 /// Get a level of detail (mip level)                                         
-///   @param lod - the LOD state                                              
+///   @param lod the LOD state                                                
 ///   @return the level of detail image                                       
-auto Image::GetLOD(const LOD&) const -> Ref<A::Image> {
+auto Image::GetLOD(LOD const&) const -> Ref<Things::Image> {
    TODO();
    return {};
 }
@@ -149,9 +140,9 @@ auto Image::GetGPUHandle() const noexcept -> void* {
 }
 
 /// Populate the image view and generator functions, by analyzing descriptor  
-///   @param desc - the descriptor to parse                                   
-bool Image::FromDescriptor(const Many& desc) {
-   const auto primitive = desc.FindType<A::Primitive>();
+///   @param desc the descriptor to parse                                     
+bool Image::FromDescriptor(Neat const& desc) {
+   const auto primitive = desc.FindType<Math::Primitive>();
    if (not primitive)
       return false;
    
@@ -160,24 +151,43 @@ bool Image::FromDescriptor(const Many& desc) {
 }
 
 /// Load image via filename/file interface                                    
-///   @param descriptor - the file to load                                    
-bool Image::FromFile(const Many& desc) {
+///   @param descriptor the file to load                                      
+bool Image::FromFile(Neat const& desc) {
    Path filename;
-   if (not desc.ExtractTrait<Traits::Name, Traits::Path>(filename))
+   if (not desc.ExtractTag<Tags::Name, Tags::Path>(filename))
       desc.ExtractDataAs(filename);
 
-   if (filename) {
-      // Load a filename if such was provided                           
-      auto fileInterface = GetProducer()->GetFolder()->RelativeFile(filename);
-      if (fileInterface)
-         return ReadPNG(*fileInterface);
+   if (not filename) {
+      // LOCAL (not upstream): the tag/data extraction finds nothing on   
+      // wip although the file name is in the descriptor - scan buckets   
+      auto scan = [&](Many const& block) {
+         if (filename or not block.GetCount())
+            return;
+         if (block.template IsExact<Path>())
+            filename = block.template As<Path>();
+         else if (block.template IsExact<Text>())
+            filename = block.template As<Text>();
+      };
+      desc.ForEachData([&](Many const& bucket) {
+         if (bucket.IsDeep())
+            bucket.ForEach([&](Many const& inner) { scan(inner); });
+         else
+            scan(bucket);
+         return filename ? Loop::Break : Loop::Continue;
+      });
    }
 
-   return false;
+   if (not filename)
+      return false;
+
+   auto image = GetLibrary()->Load(filename).Region(desc);
+   mView = image.view;
+   Commit<Tags::Color>(Abandon(image.pixels));
+   return true;
 }
 
 /// Get the image library                                                     
 ///   @return the library                                                     
-auto Image::GetLibrary() const -> ImageLibrary* {
-   return mProducer.template As<ImageLibrary>();
+auto Image::GetLibrary() const noexcept -> ImageLibrary* {
+   return const_cast<ImageLibrary*>(static_cast<ImageLibrary const*>(mProducer));
 }

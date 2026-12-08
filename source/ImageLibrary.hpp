@@ -7,23 +7,26 @@
 ///                                                                           
 #pragma once
 #include "Image.hpp"
-#include <Langulus/Flow/Factory.hpp>
+#include "DecodedImage.hpp"
+#include <Langulus/Factory.hpp>
+#include <map>
 
 
 ///                                                                           
 ///   Image reading, writing, and generation module                           
-///                                                                           
-struct ImageLibrary final : A::AssetModule {
-   LANGULUS(ABSTRACT) false;
-   LANGULUS_BASES(A::AssetModule);
-   LANGULUS_VERBS(Verbs::Create);
+struct ImageLibrary final : Things::ArtModule {
+   using CTTI_Abstract  = No;
+   using CTTI_Bases     = Things::ArtModule;
+   using CTTI_Ability   = Verbs::Create;
 
 private:
    // Image library                                                     
-   TFactoryUnique<::Image> mImages;
+   TFactoryUnique<Image> mImages;
+   std::map<std::string, DecodedImage> mSources;
 
 public:
-   ImageLibrary(Runtime*, const Many&);
+   ImageLibrary(Runtime*, Neat const&);
+   DecodedImage const& Load(Path const&);
 
    void Create(Verb&);
    void Teardown();

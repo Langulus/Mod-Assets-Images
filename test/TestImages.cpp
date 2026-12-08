@@ -5,15 +5,19 @@
 ///                                                                           
 /// SPDX-License-Identifier: GPL-3.0-or-later                                 
 ///                                                                           
-#include <Langulus/Image.hpp>
+#include <Langulus/CppAPI/Image.hpp>
 #include <Langulus/Testing.hpp>
+#include <Langulus/Allocator.hpp>
+
+using namespace Langulus;
+using Things::Thing;
 
 
-SCENARIO("Loading non-existent file", "[images]") {
-   static Allocator::State memoryState;
+SCENARIO("Loading non-existent file") {
+   static MemoryState memoryState;
 
-   for (int repeat = 0; repeat != 10; ++repeat) {
-      GIVEN(std::string("Init and shutdown cycle #") + std::to_string(repeat)) {
+   GIVEN("Init and shutdown cycles") {
+      for (int repeat = 0; repeat != 10; ++repeat) {
          // Create root entity                                          
          auto root = Thing::Root<false>(
             "FileSystem",
@@ -21,28 +25,28 @@ SCENARIO("Loading non-existent file", "[images]") {
          );
 
          WHEN("The texture is created via abstractions") {
-            REQUIRE_THROWS(root.CreateUnit<A::Image>("nonexistent.png"));
-            REQUIRE(root.GetUnits().IsEmpty());
+            REQUIRE_THROWS(root.CreatePart<Things::Image>("nonexistent.png"));
+            REQUIRE(root.GetParts().IsEmpty());
          }
          
       #if LANGULUS_FEATURE(MANAGED_REFLECTION)
          WHEN("The texture is created via tokens") {
-            REQUIRE_THROWS(root.CreateUnitToken("Image", "nonexistent.png"));
-            REQUIRE(root.GetUnits().IsEmpty());
+            REQUIRE_THROWS(root.CreatePartToken("Image", "nonexistent.png"));
+            REQUIRE(root.GetParts().IsEmpty());
          }
       #endif
 
-         // Check for memory leaks after each cycle                     
-         REQUIRE(memoryState.Assert());
       }
+      REQUIRE(memoryState.Assert());
+      REQUIRE_FALSE(Allocator::CollectGarbage());
    }
 }
 
-SCENARIO("Image creation", "[images]") {
-   static Allocator::State memoryState;
+SCENARIO("Image creation") {
+   static MemoryState memoryState;
 
-   for (int repeat = 0; repeat != 10; ++repeat) {
-      GIVEN(std::string("Init and shutdown cycle #") + std::to_string(repeat)) {
+   GIVEN("Init and shutdown cycles") {
+      for (int repeat = 0; repeat != 10; ++repeat) {
          // Create root entity                                          
          auto root = Thing::Root<false>(
             "FileSystem",
@@ -50,36 +54,36 @@ SCENARIO("Image creation", "[images]") {
          );
        
          WHEN("The texture is created via abstractions") {
-            auto producedTexture = root.CreateUnit<A::Image>("pattern.png");
+            auto producedTexture = root.CreatePart<Things::Image>("pattern.png");
 
             // Update once                                              
             root.Update({});
             root.DumpHierarchy();
 
             REQUIRE(producedTexture.GetCount() == 1);
-            REQUIRE(producedTexture.CastsTo<A::Image>(1));
+            REQUIRE(producedTexture.CastsTo<Things::Image>(1));
             REQUIRE(producedTexture.IsSparse());
-            REQUIRE(root.GetUnits().GetCount() == 1);
+            REQUIRE(root.GetParts().GetCount() == 1);
          }
   
       #if LANGULUS_FEATURE(MANAGED_REFLECTION)
          WHEN("The texture is created via tokens") {
-            auto producedTexture = root.CreateUnitToken("Image", "pattern.png");
+            auto producedTexture = root.CreatePartToken("Image", "pattern.png");
 
             // Update once                                              
             root.Update({});
             root.DumpHierarchy();
 
             REQUIRE(producedTexture.GetCount() == 1);
-            REQUIRE(producedTexture.CastsTo<A::Image>(1));
+            REQUIRE(producedTexture.CastsTo<Things::Image>(1));
             REQUIRE(producedTexture.IsSparse());
-            REQUIRE(root.GetUnits().GetCount() == 1);
+            REQUIRE(root.GetParts().GetCount() == 1);
          }
       #endif
 
-         // Check for memory leaks after each cycle                     
-         REQUIRE(memoryState.Assert());
       }
+      REQUIRE(memoryState.Assert());
+      REQUIRE_FALSE(Allocator::CollectGarbage());
    }
 }
 

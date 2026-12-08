@@ -6,28 +6,27 @@
 /// SPDX-License-Identifier: GPL-3.0-or-later                                 
 ///                                                                           
 #pragma once
-#include "Common.hpp"
+#include "Export.hpp"
 
 
 ///                                                                           
-///   Font asset                                                              
-///                                                                           
-struct Font final : A::Image {
-   LANGULUS(ABSTRACT) false;
-   LANGULUS(PRODUCER) ImageLibrary;
-   LANGULUS_BASES(A::Image);
+///   Font art                                                                
+struct Font final : Things::Image {
+   using CTTI_Abstract  = No;
+   using CTTI_Producer  = ImageLibrary;
+   using CTTI_Bases     = Things::Image;
 
 public:
-   Font(ImageLibrary*, const Many&);
+   Font(ImageLibrary const*, Neat const&);
 
-   void Refresh() {}
+   void Refresh() override {}
 
-   bool Generate(TMeta, Offset = 0) {
+   bool Generate(TMeta, size_t = 0) override {
       TODO();
       return false;
    }
 
-   auto GetLOD(const Math::LOD&) const -> Ref<A::Image>;
-   auto GetGPUHandle() const noexcept -> void*;
+   auto GetLOD(Math::LOD const&) const -> Ref<Things::Image> override;
+   auto GetGPUHandle() const noexcept -> void* override;
 };
 
